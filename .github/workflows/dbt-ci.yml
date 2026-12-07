@@ -1,0 +1,47 @@
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    name: dbt parse
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snowflake_lab
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install dbt
+        run: python -m pip install dbt-core==1.12.8 dbt-snowflake==1.12.6
+
+      - name: Validate dbt project
+        run: |
+          mkdir -p "$RUNNER_TEMP/dbt-profile"
+          cat > "$RUNNER_TEMP/dbt-profile/profiles.yml" <<'YAML'
+          snowflake_lab:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: placeholder
+                user: placeholder
+                password: placeholder
+                database: CICD_LAB
+                schema: DBT_CI
+                warehouse: LAB_WH
+                threads: 4
+          YAML
+          dbt parse --profiles-dir "$RUNNER_TEMP/dbt-profile"
