@@ -39,6 +39,7 @@ jobs:
         uses: snowflakedb/snowflake-actions@v3
         with:
           use-oidc: true
+          oidc-token-name: DBT_ENV_SECRET_SNOWFLAKE_OIDC_TOKEN
           cli-version: "3.16"
 
       - name: Configure dbt profile
@@ -58,6 +59,7 @@ jobs:
                 warehouse: LAB_WH
                 authenticator: WORKLOAD_IDENTITY
                 workload_identity_provider: OIDC
+                token: "{{ env_var('DBT_ENV_SECRET_SNOWFLAKE_OIDC_TOKEN') }}"
                 threads: 1
           YAML
 
