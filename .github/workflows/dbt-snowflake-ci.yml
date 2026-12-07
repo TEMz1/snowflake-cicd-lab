@@ -1,0 +1,72 @@
+name: dbt Snowflake CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dbt-snowflake-ci
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build customer summary in DBT_CI
+    runs-on: ubuntu-latest
+    environment: dbt-ci
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: snowflake_lab
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install dbt
+        run: python -m pip install dbt-core==1.12.8 dbt-snowflake==1.12.6
+
+      - name: Set up Snowflake OIDC
+        uses: snowflakedb/snowflake-actions@v3
+        with:
+          use-oidc: true
+          cli-version: "3.16"
+
+      - name: Configure dbt profile
+        run: |
+          mkdir -p "$RUNNER_TEMP/dbt-profile"
+          cat > "$RUNNER_TEMP/dbt-profile/profiles.yml" <<'YAML'
+          snowflake_lab:
+            target: ci
+            outputs:
+              ci:
+                type: snowflake
+                account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+                user: DBT_CI_BOT
+                role: DBT_CI_ROLE
+                database: CICD_LAB
+                schema: DBT_CI
+                warehouse: LAB_WH
+                authenticator: WORKLOAD_IDENTITY
+                workload_identity_provider: OIDC
+                threads: 1
+          YAML
+
+      - name: Verify dbt connection
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+        run: dbt debug --profiles-dir "$RUNNER_TEMP/dbt-profile"
+
+      - name: Build and test customer summary
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+        run: dbt build --profiles-dir "$RUNNER_TEMP/dbt-profile" --select customer_summary
