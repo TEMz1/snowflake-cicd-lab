@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: demo
+    database: CICD_LAB
+    schema: DEMO
+    tables:
+      - name: raw_orders
