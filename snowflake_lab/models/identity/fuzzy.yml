@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: test_fuzzy_pairs
+    description: "Smoke-test table verifying the Vectorized Python UDF FUZZY_SCORES via dbt CI/CD."
+    columns:
+      - name: case_name
+        description: "Unique identifier of the synthetic fuzzy test case."
+        data_tests: [unique, not_null]
+      - name: kind
+        description: "Fuzzy mode: ADDRESS, EMAIL, or NAME."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['ADDRESS', 'EMAIL', 'NAME']
+      - name: fuzzy_score
+        description: "Winning similarity score (0-100)."
+        data_tests: [not_null]

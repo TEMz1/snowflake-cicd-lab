@@ -68,7 +68,12 @@ jobs:
           SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
         run: dbt debug --profiles-dir "$RUNNER_TEMP/dbt-profile"
 
-      - name: Build and test customer summary
+      - name: Install fuzzy scoring UDF in DBT_CI
         env:
           SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-        run: dbt build --profiles-dir "$RUNNER_TEMP/dbt-profile" --select customer_summary
+        run: dbt run-operation install_fuzzy_scores --profiles-dir "$RUNNER_TEMP/dbt-profile"
+
+      - name: Build and test models
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+        run: dbt build --profiles-dir "$RUNNER_TEMP/dbt-profile" --select customer_summary test_fuzzy_pairs
